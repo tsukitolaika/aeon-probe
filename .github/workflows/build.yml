@@ -1,0 +1,39 @@
+name: build-dylib
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build dylib
+        run: |
+          SDK=$(xcrun --sdk iphoneos --show-sdk-path)
+          clang -arch arm64 -miphoneos-version-min=15.0 \
+            -isysroot "$SDK" -dynamiclib -fobjc-arc \
+            -framework Foundation \
+            -o FirestoreProbe.dylib src/FirestoreProbe.m
+
+      - name: Build insert_dylib
+        run: |
+          git clone https://github.com/tyilo/insert_dylib.git
+          cd insert_dylib
+          SDK=$(xcrun --sdk iphoneos --show-sdk-path)
+          clang -arch arm64 -miphoneos-version-min=15.0 \
+            -isysroot "$SDK" -fobjc-arc \
+            -o insert_dylib insert_dylib/main.m insert_dylib/insert_dylib.m
+          cp insert_dylib ../insert_dylib
+
+      - name: Verify
+        run: file FirestoreProbe.dylib insert_dylib
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aeon-probe
+          path: |
+            FirestoreProbe.dylib
+            insert_dylib
