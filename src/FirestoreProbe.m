@@ -22,11 +22,13 @@ static void logLine(NSString *fmt, ...) {
     NSLog(@"[Probe] %@", s);
 }
 
+typedef void (^CompletionBlock)(id);
+
 static IMP orig_getDocPath;
 static void hooked_getDocPath(id self, SEL _cmd, NSString *path, id completion) {
     logLine(@"[Probe] getDocumentWithPath: %@", path);
-    void (^orig)(id) = (__bridge void (^)(id))completion;
-    void (^wrapped)(id) = ^(id result) {
+    CompletionBlock orig = (CompletionBlock)completion;
+    CompletionBlock wrapped = ^(id result) {
         @try {
             if ([result isKindOfClass:[NSError class]]) {
                 NSError *e = (NSError *)result;
@@ -47,8 +49,8 @@ static void hooked_getDocPath(id self, SEL _cmd, NSString *path, id completion) 
 static IMP orig_getDocRef;
 static void hooked_getDocRef(id self, SEL _cmd, id completion) {
     logLine(@"[Probe] getDocumentWithCompletion on %@", self);
-    void (^orig)(id) = (__bridge void (^)(id))completion;
-    void (^wrapped)(id) = ^(id result) {
+    CompletionBlock orig = (CompletionBlock)completion;
+    CompletionBlock wrapped = ^(id result) {
         @try {
             if ([result isKindOfClass:[NSError class]]) {
                 NSError *e = (NSError *)result;
